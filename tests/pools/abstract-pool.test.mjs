@@ -41,11 +41,16 @@ describe({
       it(`seeds a replacement from ${first} and ${second}`, async () => {
         const pool = new FixedThreadPool(
           3,
-          new URL('./../worker-files/thread/testWorker.mjs', import.meta.url),
-          { workerChoiceStrategy: WorkerChoiceStrategies.LEAST_BUSY },
+          new URL('./../worker-files/thread/echoWorker.mjs', import.meta.url),
+          {
+            startWorkers: false,
+            workerChoiceStrategy: WorkerChoiceStrategies.LEAST_BUSY,
+          },
         )
         try {
-          await waitPoolEvents(pool, PoolEvents.ready, 1)
+          const ready = waitPoolEvents(pool, PoolEvents.ready, 1)
+          pool.start()
+          await ready
           const [firstWorker, secondWorker, retiring] = pool.workerNodes
           firstWorker.usage.runTime.aggregate = first
           secondWorker.usage.runTime.aggregate = second
