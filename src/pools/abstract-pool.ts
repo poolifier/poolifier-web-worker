@@ -1056,6 +1056,27 @@ export abstract class AbstractPool<
         this.registerTaskFunctionOperationExitListener(workerNode, exitListener)
       }
       const workerListeners = listeners.values()
+      const retireUnsentTargets = (workerId: WorkerInfo['id']): void => {
+        // Retain listeners for requests already sent, but retire unsent targets.
+        if (
+          responsesReceived.has(workerId) &&
+          responsesReceived.get(workerId) == null
+        ) {
+          --remainingResponses
+        }
+        responsesReceived.delete(workerId)
+        for (const { workerNode: unsentWorkerNode } of workerListeners) {
+          const unsentWorkerId = unsentWorkerNode.info.id
+          if (
+            responsesReceived.has(unsentWorkerId) &&
+            responsesReceived.get(unsentWorkerId) == null
+          ) {
+            --remainingResponses
+          }
+          responsesReceived.delete(unsentWorkerId)
+        }
+        complete()
+      }
       for (const { workerNode } of workerListeners) {
         const workerId = workerNode.info.id
         try {
@@ -1081,25 +1102,7 @@ export abstract class AbstractPool<
         } catch (error) {
           sendError = error
           sendFailed = true
-          // Retain listeners for requests already sent, but retire unsent targets.
-          if (
-            responsesReceived.has(workerId) &&
-            responsesReceived.get(workerId) == null
-          ) {
-            --remainingResponses
-          }
-          responsesReceived.delete(workerId)
-          for (const { workerNode: unsentWorkerNode } of workerListeners) {
-            const unsentWorkerId = unsentWorkerNode.info.id
-            if (
-              responsesReceived.has(unsentWorkerId) &&
-              responsesReceived.get(unsentWorkerId) == null
-            ) {
-              --remainingResponses
-            }
-            responsesReceived.delete(unsentWorkerId)
-          }
-          complete()
+          retireUnsentTargets(workerId)
           break
         }
       }
