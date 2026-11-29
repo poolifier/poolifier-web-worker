@@ -89,3 +89,45 @@ describe({
     })
   },
 })
+
+describe('Poolifier import', () => {
+  it('keeps validating dynamic bounds with an inherited descriptor field', async () => {
+    const entry = new URL('../../src/mod.ts', import.meta.url).href
+    const workerFile = new URL(
+      '../worker-files/thread/testWorker.mjs',
+      import.meta.url,
+    ).href
+    const { code, stdout } = await new Deno.Command(Deno.execPath(), {
+      args: [
+        'eval',
+        `
+
+          Object.defineProperty(Object.prototype, 'get', {
+            configurable: true,
+            value: undefined,
+          })
+          const { DynamicThreadPool } = await import(
+            ${JSON.stringify(entry)}
+          ).finally(() => Reflect.deleteProperty(Object.prototype, 'get'))
+          let failure = null
+          try {
+            new DynamicThreadPool(
+              1,
+              1,
+              new URL(${JSON.stringify(workerFile)}),
+              { startWorkers: false },
+            )
+          } catch (error) {
+            failure = { name: error.name, message: error.message }
+          }
+          console.log(JSON.stringify(failure))
+        `,
+      ],
+    }).output()
+    expect(code).toBe(0)
+    expect(JSON.parse(new TextDecoder().decode(stdout))).toStrictEqual({
+      message: expect.stringContaining('minimum pool size equal'),
+      name: 'RangeError',
+    })
+  })
+})

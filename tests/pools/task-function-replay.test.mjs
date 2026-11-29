@@ -149,12 +149,17 @@ describe({
       }
     })
 
-    it('registers the first replayed strategy while an earlier worker still initializes', async () => {
+    it('selects a ready worker during replay even when a subclass uses the helper name', async () => {
+      class CustomPool extends FixedThreadPool {
+        hasEligibleWorkerNode() {
+          return false
+        }
+      }
       const replayGates = [new SharedArrayBuffer(4), new SharedArrayBuffer(4)]
       const replayCounter = new SharedArrayBuffer(4)
       const blocked = new Map()
       const allBlocked = Promise.withResolvers()
-      const pool = new FixedThreadPool(
+      const pool = new CustomPool(
         2,
         new URL(
           '../worker-files/thread/taskContractWorker.mjs',

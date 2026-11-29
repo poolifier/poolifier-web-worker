@@ -1,5 +1,5 @@
 import { PoolEvents, type PoolInfo, type PoolType, PoolTypes } from '../pool.ts'
-import { checkDynamicPoolSize } from '../utils.ts'
+import { markDynamicPoolPrototype } from '../utils.ts'
 import { FixedThreadPool, type ThreadPoolOptions } from './fixed.ts'
 
 /**
@@ -17,6 +17,10 @@ export class DynamicThreadPool<
   Data = unknown,
   Response = unknown,
 > extends FixedThreadPool<Data, Response> {
+  static {
+    markDynamicPoolPrototype(this.prototype)
+  }
+
   /**
    * Whether the pool empty event has been emitted or not
    */
@@ -42,10 +46,6 @@ export class DynamicThreadPool<
     opts: ThreadPoolOptions = {},
   ) {
     super(min, specifier, opts, max)
-    checkDynamicPoolSize(
-      this.minimumNumberOfWorkers,
-      this.maximumNumberOfWorkers!,
-    )
     this.emptyEventEmitted = false
     this.fullEventEmitted = false
   }
