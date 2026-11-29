@@ -95,6 +95,68 @@ describe({
       },
     )
 
+    it('publishes readiness delivered while sending bootstrap statistics', async () => {
+      let deliverReady
+      let readyDeliveries = 0
+      let replayAcknowledged = false
+      class ReentrantThreadPool extends FixedThreadPool {
+        registerWorkerMessageListener(workerNodeKey, listener) {
+          if (listener !== this.workerMessageListener) {
+            super.registerWorkerMessageListener(workerNodeKey, listener)
+            return
+          }
+          super.registerWorkerMessageListener(workerNodeKey, (message) => {
+            if (
+              message.ready === true &&
+              message.taskFunctionsProperties != null
+            ) {
+              deliverReady = () => listener(message)
+            } else {
+              listener(message)
+              if (message.taskFunctionOperationStatus === true) {
+                replayAcknowledged = true
+              }
+            }
+          })
+        }
+
+        sendToWorker(workerNodeKey, message, transferList) {
+          if (
+            replayAcknowledged &&
+            message.statistics != null &&
+            deliverReady != null
+          ) {
+            const deliver = deliverReady
+            deliverReady = undefined
+            ++readyDeliveries
+            deliver()
+          }
+          super.sendToWorker(workerNodeKey, message, transferList)
+        }
+      }
+      const pool = new ReentrantThreadPool(
+        1,
+        new URL(
+          '../worker-files/thread/taskLifecycleWorker.mjs',
+          import.meta.url,
+        ),
+        { startWorkers: false },
+      )
+      await bounded(pool.addTaskFunction('runtime', () => 42))
+      try {
+        pool.start()
+        const bootstrap = pool.workerTaskFunctionBootstraps.get(
+          pool.workerNodes[0],
+        )
+        await bounded(bootstrap.promise)
+        expect(readyDeliveries).toBe(1)
+        expect(pool.info.ready).toBe(true)
+        await expect(bounded(pool.execute({}, 'runtime'))).resolves.toBe(42)
+      } finally {
+        await bounded(pool.destroy())
+      }
+    })
+
     it('preserves a ready survivor strategy when a replacement restores its functions', async () => {
       const bootstrapStatus = new SharedArrayBuffer(8)
       const roles = [
