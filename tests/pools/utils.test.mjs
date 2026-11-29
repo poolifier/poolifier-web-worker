@@ -8,7 +8,9 @@ import {
   createWorker,
   DEFAULT_MEASUREMENT_STATISTICS_REQUIREMENTS,
   getDefaultTasksQueueOptions,
+  getRedistributionTaskFunctionsProperties,
   initWorkerInfo,
+  selectRedistributionDestinationWorkerNodeKey,
   selectStealSourceWorkerNode,
   updateMeasurementStatistics,
 } from '../../src/pools/utils.ts'
@@ -538,6 +540,33 @@ describe('Pool utils test suite', () => {
       ),
     )
   })
+
+  it('returns an empty task function list when no redistribution metadata is available', () => {
+    expect(getRedistributionTaskFunctionsProperties([], { info: {} })).toEqual(
+      [],
+    )
+  })
+
+  for (
+    const [caseName, queues, keys, expected] of [
+      ['fewest queued tasks', [3, 1, 2], undefined, 1],
+      ['fewest queued tasks among affinity candidates', [3, 0, 2], [0, 2], 2],
+      ['lowest key on an ascending tie', [1, 0, 1], [0, 2], 0],
+      ['lowest key on a descending tie', [1, 0, 1], [2, 0], 0],
+      ['no live ready candidate', [undefined, 1], [2, 0], -1],
+      ['skips stale and unready keys', [undefined, 0, 2], [3, 0, 2], 2],
+    ]
+  ) {
+    it(`selects the redistribution destination: ${caseName}`, () => {
+      const workerNodes = queues.map((queued) => ({
+        info: { ready: queued != null },
+        usage: { tasks: { queued: queued ?? 0 } },
+      }))
+      expect(
+        selectRedistributionDestinationWorkerNodeKey(workerNodes, keys),
+      ).toBe(expected)
+    })
+  }
 
   it('Verify selectStealSourceWorkerNode() matches a stable sort by decreasing queued tasks count', () => {
     const referenceSelect = (workerNodes, stealingWorkerNode) =>

@@ -268,5 +268,43 @@ describe({
         await bounded(pool.destroy())
       }
     })
+
+    it('dispatches queued tasks even when a subclass uses the helper name', async () => {
+      class CustomPool extends FixedThreadPool {
+        dispatchQueuedTaskAfterCompletion() {
+          return undefined
+        }
+      }
+      const pool = new CustomPool(1, workerFile, queueOptions)
+      const gate = new SharedArrayBuffer(4)
+      const controller = new AbortController()
+      try {
+        await ready(pool)
+        const held = pool.execute({ gate, value: 'released' }, 'gate').catch(
+          (error) => error,
+        )
+        await bounded(
+          waitForMessage(
+            pool.workerNodes[0].worker,
+            (message) => message.started === 'released',
+          ),
+        )
+        const data = { queued: true }
+        const queued = pool.execute(data, 'echo', controller.signal).catch(
+          (error) => error,
+        )
+        expect(pool.workerNodes[0].tasksQueue.size).toBe(1)
+        release(gate)
+        expect(await bounded(held)).toBe('released')
+        expect(await bounded(queued)).toStrictEqual({
+          value: undefined,
+          executions: 2,
+        })
+      } finally {
+        release(gate)
+        controller.abort()
+        await bounded(pool.destroy())
+      }
+    })
   },
 })
