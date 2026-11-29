@@ -8,7 +8,7 @@ import type {
   Task,
   TaskFunctionProperties,
 } from '../utility-types.ts'
-import { isPlainObject, JSRuntime, max, min, runtime } from '../utils.ts'
+import { isPlainObject, JSRuntime, runtime } from '../utils.ts'
 import type { TasksQueueOptions } from './pool.ts'
 import {
   type MeasurementStatisticsRequirements,
@@ -878,14 +878,16 @@ export const updateMeasurementStatistics = (
   ) {
     measurementStatistics.aggregate = (measurementStatistics.aggregate ?? 0) +
       measurementValue
-    measurementStatistics.minimum = min(
-      measurementValue,
-      measurementStatistics.minimum ?? Number.POSITIVE_INFINITY,
-    )
-    measurementStatistics.maximum = max(
-      measurementValue,
-      measurementStatistics.maximum ?? Number.NEGATIVE_INFINITY,
-    )
+    if (!Number.isNaN(measurementValue)) {
+      measurementStatistics.minimum = Math.min(
+        measurementValue,
+        measurementStatistics.minimum ?? Number.POSITIVE_INFINITY,
+      )
+      measurementStatistics.maximum = Math.max(
+        measurementValue,
+        measurementStatistics.maximum ?? Number.NEGATIVE_INFINITY,
+      )
+    }
     if (measurementRequirements.average || measurementRequirements.median) {
       measurementStatistics.history.put(measurementValue)
       if (measurementRequirements.average) {
