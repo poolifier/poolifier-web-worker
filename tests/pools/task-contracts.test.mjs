@@ -972,7 +972,6 @@ describe({
       )
       try {
         await ready(pool)
-        // eslint-disable-next-line no-extend-native
         Object.defineProperty(Object.prototype, 'originalData', {
           configurable: true,
           value: 'inherited sentinel',

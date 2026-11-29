@@ -620,12 +620,10 @@ export abstract class AbstractWorker<
         this.taskAbortFunctions.set(taskId, () => {
           reject(new AbortError(`Task '${name}' id '${taskId}' aborted`))
         })
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         const taskFunction = this.taskFunctions.get(name)!.taskFunction
         const value = taskFunction(data)
         const promise = this.getResultPromise(value)
         if (promise != null) {
-          // eslint-disable-next-line promise/catch-or-return -- The second callback handles rejection.
           promise.then((value) => {
             result = value
             resolve()

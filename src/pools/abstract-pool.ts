@@ -903,10 +903,7 @@ export abstract class AbstractPool<
         }
         reject(
           new Error(
-            // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-            `Task function operation '${message.taskFunctionOperation?.toString()}' failed on worker ${message.workerId?.toString()} with error: '${
-              // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-              message.workerError?.error?.message}'`,
+            `Task function operation '${message.taskFunctionOperation?.toString()}' failed on worker ${message.workerId?.toString()} with error: '${message.workerError?.error?.message}'`,
           ),
         )
       }
@@ -985,7 +982,6 @@ export abstract class AbstractPool<
       } else if (errorResponse != null) {
         reject(
           new Error(
-            // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
             `Task function operation '${message
               .taskFunctionOperation as string}' failed on worker ${errorResponse.workerId?.toString()} with error: '${
               errorResponse.workerError?.error?.message ?? 'Unknown error'
@@ -1359,7 +1355,6 @@ export abstract class AbstractPool<
         : (this.defaultTaskFunctionName ?? taskFunctionsProperties[1]?.name)
     }
     // Keep the affinity lookup free of iterator allocation.
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < taskFunctionsProperties.length; i++) {
       const taskFunctionProperties = taskFunctionsProperties[i]
       if (taskFunctionProperties.name === name) {
@@ -1404,7 +1399,6 @@ export abstract class AbstractPool<
       .listTaskFunctionsProperties(),
   ): Set<WorkerChoiceStrategy> => {
     return new Set([
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
       this.opts.workerChoiceStrategy!,
       ...taskFunctionsProperties
         .map(
@@ -1934,7 +1928,6 @@ export abstract class AbstractPool<
     ) {
       return
     }
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     return this.workerChoiceStrategiesContext!.execute(
       this.getTaskFunctionWorkerChoiceStrategy(name),
       eligibleWorkerNodeKeys,
@@ -2770,7 +2763,6 @@ export abstract class AbstractPool<
   private handleWorkerReadyResponse(message: MessageValue<Response>): void {
     const { ready, taskFunctionsProperties, workerId } = message
     if (ready == null || !ready) {
-      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
       throw new Error(`Worker ${workerId?.toString()} failed to initialize`)
     }
     const maxPoolSize = this.maximumNumberOfWorkers ??
@@ -3011,7 +3003,6 @@ export abstract class AbstractPool<
       if (
         this.executeTask(
           workerNodeKey,
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
           this.dequeueTask(workerNodeKey)!,
         )
       ) {
