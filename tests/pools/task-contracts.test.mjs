@@ -847,6 +847,21 @@ describe({
               throw new Error('Then getter failure')
             },
           }))
+          await pool.addTaskFunction('throwingThen', () => ({
+            then() {
+              throw new Error('Then invocation failure')
+            },
+          }))
+          await pool.addTaskFunction('nativeAssimilation', () => {
+            const original = globalThis.queueMicrotask
+            setTimeout(() => {
+              globalThis.queueMicrotask = original
+            }, 0)
+            globalThis.queueMicrotask = () => {
+              throw new Error('Unexpected global microtask scheduling')
+            }
+            return { then: (resolve) => resolve('settled') }
+          })
           const signal = abortable ? new AbortController().signal : undefined
           expect(await bounded(pool.execute({}, 'thenable', signal))).toEqual({
             reads: 1,
@@ -855,6 +870,12 @@ describe({
           await expect(
             bounded(pool.execute({}, 'badThen', signal)),
           ).rejects.toThrow('Then getter failure')
+          await expect(
+            bounded(pool.execute({}, 'throwingThen', signal)),
+          ).rejects.toThrow('Then invocation failure')
+          await expect(
+            bounded(pool.execute({}, 'nativeAssimilation', signal)),
+          ).resolves.toBe('settled')
           expect(await bounded(pool.execute({ next: true }, 'echo'))).toEqual({
             next: true,
           })
