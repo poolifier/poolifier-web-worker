@@ -143,6 +143,11 @@ describe({
         { startWorkers: false },
       )
       await bounded(pool.addTaskFunction('runtime', () => 42))
+      const errors = []
+      pool.eventTarget.addEventListener(
+        PoolEvents.error,
+        ({ error }) => errors.push(error),
+      )
       try {
         pool.start()
         const bootstrap = pool.workerTaskFunctionBootstraps.get(
@@ -155,6 +160,7 @@ describe({
       } finally {
         await bounded(pool.destroy())
       }
+      expect(errors).toEqual([])
     })
 
     it('preserves a ready survivor strategy when a replacement restores its functions', async () => {
