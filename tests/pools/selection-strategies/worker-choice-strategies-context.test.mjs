@@ -14,6 +14,7 @@ import { LeastUsedWorkerChoiceStrategy } from '../../../src/pools/selection-stra
 import { RoundRobinWorkerChoiceStrategy } from '../../../src/pools/selection-strategies/round-robin-worker-choice-strategy.ts'
 import { WeightedRoundRobinWorkerChoiceStrategy } from '../../../src/pools/selection-strategies/weighted-round-robin-worker-choice-strategy.ts'
 import { WorkerChoiceStrategiesContext } from '../../../src/pools/selection-strategies/worker-choice-strategies-context.ts'
+import { each } from '../../contract-test-utils.mjs'
 
 describe('Worker choice strategies context test suite', () => {
   const min = 1
@@ -159,249 +160,135 @@ describe('Worker choice strategies context test suite', () => {
     workerChoiceStrategyStub.choose.restore()
   })
 
-  it('Verify that execute() return the worker node key chosen by the strategy with fixed pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      fixedPool,
-    )
-    expect(workerChoiceStrategiesContext.defaultWorkerChoiceStrategy).toBe(
-      WorkerChoiceStrategies.LEAST_USED,
-    )
-    const workerChoiceStrategyStub = workerChoiceStrategiesContext
-      .workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
+  each([
+    ['fixed pool', () => fixedPool],
+    ['dynamic pool', () => dynamicPool],
+  ])(
+    'Verify that execute() return the worker node key chosen by the strategy with %s',
+    (_poolType, getPool) => {
+      const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
+        getPool(),
       )
-    stub(workerChoiceStrategyStub, 'choose', returnsNext([0]))
-    const chosenWorkerKey = workerChoiceStrategiesContext.execute()
-    assertSpyCalls(workerChoiceStrategyStub.choose, 1)
-    expect(workerChoiceStrategiesContext.getStrategyRetries()).toBe(0)
-    expect(chosenWorkerKey).toBe(0)
-    workerChoiceStrategyStub.choose.restore()
-  })
-
-  it('Verify that execute() return the worker node key chosen by the strategy with dynamic pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      dynamicPool,
-    )
-    expect(workerChoiceStrategiesContext.defaultWorkerChoiceStrategy).toBe(
-      WorkerChoiceStrategies.LEAST_USED,
-    )
-    const workerChoiceStrategyStub = workerChoiceStrategiesContext
-      .workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
+      expect(workerChoiceStrategiesContext.defaultWorkerChoiceStrategy).toBe(
+        WorkerChoiceStrategies.LEAST_USED,
       )
-    stub(workerChoiceStrategyStub, 'choose', returnsNext([0]))
-    const chosenWorkerKey = workerChoiceStrategiesContext.execute()
-    assertSpyCalls(workerChoiceStrategyStub.choose, 1)
-    expect(workerChoiceStrategiesContext.getStrategyRetries()).toBe(0)
-    expect(chosenWorkerKey).toBe(0)
-    workerChoiceStrategyStub.choose.restore()
-  })
+      const workerChoiceStrategyStub = workerChoiceStrategiesContext
+        .workerChoiceStrategies.get(
+          workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
+        )
+      stub(workerChoiceStrategyStub, 'choose', returnsNext([0]))
+      const chosenWorkerKey = workerChoiceStrategiesContext.execute()
+      assertSpyCalls(workerChoiceStrategyStub.choose, 1)
+      expect(workerChoiceStrategiesContext.getStrategyRetries()).toBe(0)
+      expect(chosenWorkerKey).toBe(0)
+      workerChoiceStrategyStub.choose.restore()
+    },
+  )
 
-  it('Verify that setDefaultWorkerChoiceStrategy() works with ROUND_ROBIN and fixed pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      fixedPool,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(LeastUsedWorkerChoiceStrategy)
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+  each([
+    [
       WorkerChoiceStrategies.ROUND_ROBIN,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(RoundRobinWorkerChoiceStrategy)
-  })
-
-  it('Verify that setDefaultWorkerChoiceStrategy() works with ROUND_ROBIN and dynamic pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      dynamicPool,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(LeastUsedWorkerChoiceStrategy)
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+      'fixed pool',
+      () => fixedPool,
+      RoundRobinWorkerChoiceStrategy,
+    ],
+    [
       WorkerChoiceStrategies.ROUND_ROBIN,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(RoundRobinWorkerChoiceStrategy)
-  })
-
-  it('Verify that setDefaultWorkerChoiceStrategy() works with LEAST_USED and fixed pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      fixedPool,
-    )
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+      'dynamic pool',
+      () => dynamicPool,
+      RoundRobinWorkerChoiceStrategy,
+    ],
+    [
       WorkerChoiceStrategies.LEAST_USED,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(LeastUsedWorkerChoiceStrategy)
-  })
-
-  it('Verify that setDefaultWorkerChoiceStrategy() works with LEAST_USED and dynamic pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      dynamicPool,
-    )
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+      'fixed pool',
+      () => fixedPool,
+      LeastUsedWorkerChoiceStrategy,
+    ],
+    [
       WorkerChoiceStrategies.LEAST_USED,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(LeastUsedWorkerChoiceStrategy)
-  })
-
-  it('Verify that setDefaultWorkerChoiceStrategy() works with LEAST_BUSY and fixed pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      fixedPool,
-    )
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+      'dynamic pool',
+      () => dynamicPool,
+      LeastUsedWorkerChoiceStrategy,
+    ],
+    [
       WorkerChoiceStrategies.LEAST_BUSY,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(LeastBusyWorkerChoiceStrategy)
-  })
-
-  it('Verify that setDefaultWorkerChoiceStrategy() works with LEAST_BUSY and dynamic pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      dynamicPool,
-    )
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+      'fixed pool',
+      () => fixedPool,
+      LeastBusyWorkerChoiceStrategy,
+    ],
+    [
       WorkerChoiceStrategies.LEAST_BUSY,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(LeastBusyWorkerChoiceStrategy)
-  })
-
-  // it('Verify that setDefaultWorkerChoiceStrategy() works with LEAST_ELU and fixed pool', () => {
-  //   const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-  //     fixedPool,
-  //   )
-  //   workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
-  //     WorkerChoiceStrategies.LEAST_ELU,
-  //   )
-  //   expect(
-  //     workerChoiceStrategiesContext.workerChoiceStrategies.get(
-  //       workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-  //     ),
-  //   ).toBeInstanceOf(LeastEluWorkerChoiceStrategy)
-  // })
-
-  // it('Verify that setDefaultWorkerChoiceStrategy() works with LEAST_ELU and dynamic pool', () => {
-  //   const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-  //     dynamicPool,
-  //   )
-  //   workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
-  //     WorkerChoiceStrategies.LEAST_ELU,
-  //   )
-  //   expect(
-  //     workerChoiceStrategiesContext.workerChoiceStrategies.get(
-  //       workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-  //     ),
-  //   ).toBeInstanceOf(LeastEluWorkerChoiceStrategy)
-  // })
-
-  it('Verify that setDefaultWorkerChoiceStrategy() works with FAIR_SHARE and fixed pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      fixedPool,
-    )
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+      'dynamic pool',
+      () => dynamicPool,
+      LeastBusyWorkerChoiceStrategy,
+    ],
+    // [
+    //   WorkerChoiceStrategies.LEAST_ELU,
+    //   'fixed pool',
+    //   () => fixedPool,
+    //   LeastEluWorkerChoiceStrategy,
+    // ],
+    // [
+    //   WorkerChoiceStrategies.LEAST_ELU,
+    //   'dynamic pool',
+    //   () => dynamicPool,
+    //   LeastEluWorkerChoiceStrategy,
+    // ],
+    [
       WorkerChoiceStrategies.FAIR_SHARE,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(FairShareWorkerChoiceStrategy)
-  })
-
-  it('Verify that setDefaultWorkerChoiceStrategy() works with FAIR_SHARE and dynamic pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      dynamicPool,
-    )
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+      'fixed pool',
+      () => fixedPool,
+      FairShareWorkerChoiceStrategy,
+    ],
+    [
       WorkerChoiceStrategies.FAIR_SHARE,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(FairShareWorkerChoiceStrategy)
-  })
-
-  it('Verify that setDefaultWorkerChoiceStrategy() works with WEIGHTED_ROUND_ROBIN and fixed pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      fixedPool,
-    )
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+      'dynamic pool',
+      () => dynamicPool,
+      FairShareWorkerChoiceStrategy,
+    ],
+    [
       WorkerChoiceStrategies.WEIGHTED_ROUND_ROBIN,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(WeightedRoundRobinWorkerChoiceStrategy)
-  })
-
-  it('Verify that setDefaultWorkerChoiceStrategy() works with WEIGHTED_ROUND_ROBIN and dynamic pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      dynamicPool,
-    )
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+      'fixed pool',
+      () => fixedPool,
+      WeightedRoundRobinWorkerChoiceStrategy,
+    ],
+    [
       WorkerChoiceStrategies.WEIGHTED_ROUND_ROBIN,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(WeightedRoundRobinWorkerChoiceStrategy)
-  })
-
-  it('Verify that setDefaultWorkerChoiceStrategy() works with INTERLEAVED_WEIGHTED_ROUND_ROBIN and fixed pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      fixedPool,
-    )
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+      'dynamic pool',
+      () => dynamicPool,
+      WeightedRoundRobinWorkerChoiceStrategy,
+    ],
+    [
       WorkerChoiceStrategies.INTERLEAVED_WEIGHTED_ROUND_ROBIN,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(InterleavedWeightedRoundRobinWorkerChoiceStrategy)
-  })
-
-  it('Verify that setDefaultWorkerChoiceStrategy() works with INTERLEAVED_WEIGHTED_ROUND_ROBIN and dynamic pool', () => {
-    const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
-      dynamicPool,
-    )
-    workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(
+      'fixed pool',
+      () => fixedPool,
+      InterleavedWeightedRoundRobinWorkerChoiceStrategy,
+    ],
+    [
       WorkerChoiceStrategies.INTERLEAVED_WEIGHTED_ROUND_ROBIN,
-    )
-    expect(
-      workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ),
-    ).toBeInstanceOf(InterleavedWeightedRoundRobinWorkerChoiceStrategy)
-  })
+      'dynamic pool',
+      () => dynamicPool,
+      InterleavedWeightedRoundRobinWorkerChoiceStrategy,
+    ],
+  ])(
+    'Verify that setDefaultWorkerChoiceStrategy() works with %s and %s',
+    (strategy, _poolType, getPool, ExpectedWorkerChoiceStrategy) => {
+      const workerChoiceStrategiesContext = new WorkerChoiceStrategiesContext(
+        getPool(),
+      )
+      expect(
+        workerChoiceStrategiesContext.workerChoiceStrategies.get(
+          workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
+        ),
+      ).toBeInstanceOf(LeastUsedWorkerChoiceStrategy)
+      workerChoiceStrategiesContext.setDefaultWorkerChoiceStrategy(strategy)
+      expect(
+        workerChoiceStrategiesContext.workerChoiceStrategies.get(
+          workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
+        ),
+      ).toBeInstanceOf(ExpectedWorkerChoiceStrategy)
+    },
+  )
 
   it('Verify that worker choice strategy options enable median runtime pool statistics', () => {
     const wwrWorkerChoiceStrategy = WorkerChoiceStrategies.WEIGHTED_ROUND_ROBIN
