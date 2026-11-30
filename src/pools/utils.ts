@@ -53,6 +53,24 @@ export const withNullPrototype = <T extends object>(
   return target
 }
 
+/**
+ * Registers an abort listener that is called at most once and returns its disposable removal, mirroring the `node:events` `addAbortListener` semantics without importing the compatibility module, unavailable in browser bundles.
+ *
+ * @param signal - The abort signal to listen on.
+ * @param listener - The listener called when the signal aborts.
+ * @returns A disposable that removes the listener.
+ * @internal
+ */
+export const addAbortListener = (
+  signal: AbortSignal,
+  listener: () => void,
+): Disposable => {
+  signal.addEventListener('abort', listener, { once: true })
+  return {
+    [Symbol.dispose]: () => signal.removeEventListener('abort', listener),
+  }
+}
+
 const defineEnumerableDataProperty = (
   target: object,
   key: PropertyKey,
