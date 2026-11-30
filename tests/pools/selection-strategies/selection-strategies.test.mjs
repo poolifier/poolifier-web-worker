@@ -8,6 +8,7 @@ import {
   FixedThreadPool,
   WorkerChoiceStrategies,
 } from '../../../src/mod.ts'
+import { each } from '../../contract-test-utils.mjs'
 
 describe('Selection strategies test suite', () => {
   const min = 0
@@ -712,142 +713,98 @@ describe('Selection strategies test suite', () => {
     await pool.destroy()
   })
 
-  it('Verify LEAST_BUSY strategy can be run in a fixed pool', async () => {
-    const pool = new FixedThreadPool(
-      max,
-      new URL('./../../worker-files/thread/testWorker.mjs', import.meta.url),
-      { workerChoiceStrategy: WorkerChoiceStrategies.LEAST_BUSY },
-    )
-    // TODO: Create a better test to cover `LeastBusyWorkerChoiceStrategy#choose`
-    const promises = new Set()
-    const maxMultiplier = 2
-    for (let i = 0; i < max * maxMultiplier; i++) {
-      promises.add(pool.execute())
-    }
-    await Promise.all(promises)
-    for (const workerNode of pool.workerNodes) {
-      expect(workerNode.usage).toStrictEqual({
-        tasks: {
-          executed: expect.any(Number),
-          executing: 0,
-          queued: 0,
-          maxQueued: 0,
-          sequentiallyStolen: 0,
-          stolen: 0,
-          failed: 0,
-        },
-        runTime: expect.objectContaining({
-          history: expect.any(CircularBuffer),
-        }),
-        waitTime: expect.objectContaining({
-          history: expect.any(CircularBuffer),
-        }),
-        elu: {
-          idle: {
-            history: expect.any(CircularBuffer),
-          },
-          active: {
-            history: expect.any(CircularBuffer),
-          },
-        },
-      })
-      expect(workerNode.usage.tasks.executed).toBeGreaterThanOrEqual(0)
-      expect(workerNode.usage.tasks.executed).toBeLessThanOrEqual(
-        max * maxMultiplier,
-      )
-      if (workerNode.usage.runTime.aggregate == null) {
-        expect(workerNode.usage.runTime.aggregate).toBeUndefined()
-      } else {
-        expect(workerNode.usage.runTime.aggregate).toBeGreaterThan(0)
+  each([
+    [
+      'fixed pool',
+      (workerChoiceStrategy) =>
+        new FixedThreadPool(
+          max,
+          new URL(
+            './../../worker-files/thread/testWorker.mjs',
+            import.meta.url,
+          ),
+          { workerChoiceStrategy },
+        ),
+    ],
+    [
+      'dynamic pool',
+      (workerChoiceStrategy) =>
+        new DynamicThreadPool(
+          min,
+          max,
+          new URL(
+            './../../worker-files/thread/testWorker.mjs',
+            import.meta.url,
+          ),
+          { workerChoiceStrategy },
+        ),
+    ],
+  ])(
+    'Verify LEAST_BUSY strategy can be run in a %s',
+    async (_poolType, makePool) => {
+      const pool = makePool(WorkerChoiceStrategies.LEAST_BUSY)
+      // TODO: Create a better test to cover `LeastBusyWorkerChoiceStrategy#choose`
+      const promises = new Set()
+      const maxMultiplier = 2
+      for (let i = 0; i < max * maxMultiplier; i++) {
+        promises.add(pool.execute())
       }
-      if (workerNode.usage.waitTime.aggregate == null) {
-        expect(workerNode.usage.waitTime.aggregate).toBeUndefined()
-      } else {
-        expect(workerNode.usage.waitTime.aggregate).toBeGreaterThan(0)
-      }
-    }
-    expect(
-      pool.workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        pool.workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ).nextWorkerNodeKey,
-    ).toEqual(expect.any(Number))
-    expect(
-      pool.workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        pool.workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ).previousWorkerNodeKey,
-    ).toEqual(expect.any(Number))
-    // We need to clean up the resources after our test
-    await pool.destroy()
-  })
-
-  it('Verify LEAST_BUSY strategy can be run in a dynamic pool', async () => {
-    const pool = new DynamicThreadPool(
-      min,
-      max,
-      new URL('./../../worker-files/thread/testWorker.mjs', import.meta.url),
-      { workerChoiceStrategy: WorkerChoiceStrategies.LEAST_BUSY },
-    )
-    // TODO: Create a better test to cover `LeastBusyWorkerChoiceStrategy#choose`
-    const promises = new Set()
-    const maxMultiplier = 2
-    for (let i = 0; i < max * maxMultiplier; i++) {
-      promises.add(pool.execute())
-    }
-    await Promise.all(promises)
-    for (const workerNode of pool.workerNodes) {
-      expect(workerNode.usage).toStrictEqual({
-        tasks: {
-          executed: expect.any(Number),
-          executing: 0,
-          queued: 0,
-          maxQueued: 0,
-          sequentiallyStolen: 0,
-          stolen: 0,
-          failed: 0,
-        },
-        runTime: expect.objectContaining({
-          history: expect.any(CircularBuffer),
-        }),
-        waitTime: expect.objectContaining({
-          history: expect.any(CircularBuffer),
-        }),
-        elu: {
-          idle: {
-            history: expect.any(CircularBuffer),
+      await Promise.all(promises)
+      for (const workerNode of pool.workerNodes) {
+        expect(workerNode.usage).toStrictEqual({
+          tasks: {
+            executed: expect.any(Number),
+            executing: 0,
+            queued: 0,
+            maxQueued: 0,
+            sequentiallyStolen: 0,
+            stolen: 0,
+            failed: 0,
           },
-          active: {
+          runTime: expect.objectContaining({
             history: expect.any(CircularBuffer),
+          }),
+          waitTime: expect.objectContaining({
+            history: expect.any(CircularBuffer),
+          }),
+          elu: {
+            idle: {
+              history: expect.any(CircularBuffer),
+            },
+            active: {
+              history: expect.any(CircularBuffer),
+            },
           },
-        },
-      })
-      expect(workerNode.usage.tasks.executed).toBeGreaterThanOrEqual(0)
-      expect(workerNode.usage.tasks.executed).toBeLessThanOrEqual(
-        max * maxMultiplier,
-      )
-      if (workerNode.usage.runTime.aggregate == null) {
-        expect(workerNode.usage.runTime.aggregate).toBeUndefined()
-      } else {
-        expect(workerNode.usage.runTime.aggregate).toBeGreaterThan(0)
+        })
+        expect(workerNode.usage.tasks.executed).toBeGreaterThanOrEqual(0)
+        expect(workerNode.usage.tasks.executed).toBeLessThanOrEqual(
+          max * maxMultiplier,
+        )
+        if (workerNode.usage.runTime.aggregate == null) {
+          expect(workerNode.usage.runTime.aggregate).toBeUndefined()
+        } else {
+          expect(workerNode.usage.runTime.aggregate).toBeGreaterThan(0)
+        }
+        if (workerNode.usage.waitTime.aggregate == null) {
+          expect(workerNode.usage.waitTime.aggregate).toBeUndefined()
+        } else {
+          expect(workerNode.usage.waitTime.aggregate).toBeGreaterThan(0)
+        }
       }
-      if (workerNode.usage.waitTime.aggregate == null) {
-        expect(workerNode.usage.waitTime.aggregate).toBeUndefined()
-      } else {
-        expect(workerNode.usage.waitTime.aggregate).toBeGreaterThan(0)
-      }
-    }
-    expect(
-      pool.workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        pool.workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ).nextWorkerNodeKey,
-    ).toEqual(expect.any(Number))
-    expect(
-      pool.workerChoiceStrategiesContext.workerChoiceStrategies.get(
-        pool.workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
-      ).previousWorkerNodeKey,
-    ).toEqual(expect.any(Number))
-    // We need to clean up the resources after our test
-    await pool.destroy()
-  })
+      expect(
+        pool.workerChoiceStrategiesContext.workerChoiceStrategies.get(
+          pool.workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
+        ).nextWorkerNodeKey,
+      ).toEqual(expect.any(Number))
+      expect(
+        pool.workerChoiceStrategiesContext.workerChoiceStrategies.get(
+          pool.workerChoiceStrategiesContext.defaultWorkerChoiceStrategy,
+        ).previousWorkerNodeKey,
+      ).toEqual(expect.any(Number))
+      // We need to clean up the resources after our test
+      await pool.destroy()
+    },
+  )
 
   // it('Verify LEAST_ELU strategy default policy', async () => {
   //   const workerChoiceStrategy = WorkerChoiceStrategies.LEAST_ELU
