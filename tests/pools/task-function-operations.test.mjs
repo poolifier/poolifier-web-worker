@@ -21,6 +21,16 @@ const ready = async (pool) => {
   if (!pool.info.ready) await bounded(once(pool.eventTarget, 'ready'))
 }
 
+// Mirror of the mutation-queue bootstrap drain, kept in the test so the
+// barrier does not depend on a private pool method.
+const drainBootstraps = async (pool) => {
+  while (pool.workerTaskFunctionBootstraps.size > 0) {
+    for (const bootstrap of pool.workerTaskFunctionBootstraps.values()) {
+      if (bootstrap.promise != null) await bootstrap.promise
+    }
+  }
+}
+
 const configure = async (node) => {
   const token = crypto.randomUUID()
   const configured = waitForMessage(
@@ -400,7 +410,7 @@ describe({
         expect(settled).toBe(false)
         await release(shifted, operations[1])
         expect(await bounded(operation)).toBe(true)
-        await bounded(pool.waitForWorkerTaskFunctionBootstraps())
+        await bounded(drainBootstraps(pool))
         expect(replacement.info.ready).toBe(true)
 
         const shiftedInvalidQueued = queued(shifted)
@@ -530,7 +540,7 @@ describe({
         expect(pool.workerNodes[1].info.ready).toBe(false)
         await release(shifted, operations[1])
         expect(await bounded(interrupted)).toBe(true)
-        await bounded(pool.waitForWorkerTaskFunctionBootstraps())
+        await bounded(drainBootstraps(pool))
         const followingQueued = queued(shifted)
         const following = pool.addTaskFunction(
           'following',
@@ -584,7 +594,7 @@ describe({
           expect(replacement.info.ready).toBe(false)
           await release(shifted, operations[1])
           expect(await bounded(operation)).toBe(true)
-          await bounded(pool.waitForWorkerTaskFunctionBootstraps())
+          await bounded(drainBootstraps(pool))
           if (!replacement.info.ready) {
             await bounded(
               waitForMessage(replacement, (message) => message.ready === true),
