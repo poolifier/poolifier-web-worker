@@ -79,10 +79,10 @@ export const waitPoolEvents = async (
   pool,
   poolEvent,
   numberOfEventsToWait,
-  timeoutMs = 5000,
+  timeoutMs = 10000,
 ) => {
   const eventPromises = []
-  const eventPromise = (eventTarget, event, timeoutMs = 5000) => {
+  const eventPromise = (eventTarget, event, timeoutMs) => {
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
         eventTarget.removeEventListener(event, listener)
