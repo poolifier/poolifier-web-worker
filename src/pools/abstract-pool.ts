@@ -3372,6 +3372,7 @@ export abstract class AbstractPool<
   ): Promise<void> {
     try {
       // Publish the bootstrap promise before sending replay requests.
+      // Reentrant worker creation can precede publication of the mutation barrier.
       do {
         await this.taskFunctionOperationsFinished
       } while (this.taskFunctionOperationsFinished != null)

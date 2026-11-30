@@ -355,6 +355,57 @@ describe({
       }
     })
 
+    it('replays the updated function when a worker starts before barrier publication', async () => {
+      const pool = new DynamicThreadPool(
+        1,
+        2,
+        new URL(
+          '../worker-files/thread/taskLifecycleWorker.mjs',
+          import.meta.url,
+        ),
+      )
+      const errors = []
+      pool.eventTarget.addEventListener(
+        PoolEvents.error,
+        ({ error }) => errors.push(error),
+      )
+      const withResolvers = Promise.withResolvers
+      let execution
+      try {
+        await bounded(once(pool.eventTarget, PoolEvents.ready))
+        await bounded(
+          pool.addTaskFunction('runtime', {
+            taskFunction: () => 'old',
+            workerNodeKeys: [1],
+          }),
+        )
+        Promise.withResolvers = function () {
+          const resolvers = withResolvers.call(this)
+          if (
+            pool.pendingTaskFunctionOperations === 1 &&
+            pool.taskFunctionOperationsFinished == null
+          ) {
+            Promise.withResolvers = withResolvers
+            execution = Promise.allSettled([pool.execute({}, 'runtime')])
+          }
+          return resolvers
+        }
+        await bounded(
+          pool.addTaskFunction('runtime', {
+            taskFunction: () => 'new',
+            workerNodeKeys: [1],
+          }),
+        )
+        expect(await bounded(execution)).toEqual([
+          { status: 'fulfilled', value: 'new' },
+        ])
+      } finally {
+        Promise.withResolvers = withResolvers
+        await bounded(pool.destroy())
+      }
+      expect(errors).toEqual([])
+    })
+
     each(['remove', 'default'])(
       'waits for workers created while resuming a %s operation',
       async (operation) => {
