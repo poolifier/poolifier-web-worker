@@ -1,5 +1,3 @@
-import { addAbortListener } from 'node:events'
-
 import { defaultBucketSize } from '../queues/queue-types.ts'
 import type {
   MessageValue,
@@ -84,6 +82,18 @@ const receiveMessageOnPort: ReceiveMessageOnPort | undefined =
     ? (await import('node:worker_threads'))
       .receiveMessageOnPort as unknown as ReceiveMessageOnPort
     : undefined
+
+// Abort listener with disposable cleanup, mirroring the `node:events`
+// `addAbortListener` semantics without importing the compatibility module.
+function addAbortListener(
+  signal: AbortSignal,
+  listener: () => void,
+): Disposable {
+  signal.addEventListener('abort', listener, { once: true })
+  return {
+    [Symbol.dispose]: () => signal.removeEventListener('abort', listener),
+  }
+}
 
 /**
  * Base class that implements some shared logic for all poolifier pools.
