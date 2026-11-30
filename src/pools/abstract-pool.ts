@@ -1,5 +1,3 @@
-import { addAbortListener } from 'node:events'
-
 import { defaultBucketSize } from '../queues/queue-types.ts'
 import type {
   MessageValue,
@@ -46,6 +44,7 @@ import {
 } from './selection-strategies/selection-strategies-types.ts'
 import { WorkerChoiceStrategiesContext } from './selection-strategies/worker-choice-strategies-context.ts'
 import {
+  addAbortListener,
   checkDynamicPoolSize,
   checkSpecifier,
   checkValidPriority,
@@ -84,7 +83,6 @@ const receiveMessageOnPort: ReceiveMessageOnPort | undefined =
     ? (await import('node:worker_threads'))
       .receiveMessageOnPort as unknown as ReceiveMessageOnPort
     : undefined
-
 /**
  * Base class that implements some shared logic for all poolifier pools.
  *
