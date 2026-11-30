@@ -292,6 +292,69 @@ describe({
       }
     })
 
+    it('rejects removal of a missing task function before replay finishes', async () => {
+      const replayGate = new SharedArrayBuffer(4)
+      const replayBlocked = Promise.withResolvers()
+      const pool = new FixedThreadPool(
+        1,
+        new URL(
+          '../worker-files/thread/taskContractWorker.mjs',
+          import.meta.url,
+        ),
+        {
+          messageEventHandler: ({ data: message }) => {
+            if (message.replayBlocked) replayBlocked.resolve()
+          },
+          startWorkers: false,
+          workerOptions: { workerData: { replayGate } },
+        },
+      )
+      const errors = []
+      pool.eventTarget.addEventListener(PoolEvents.error, ({ error }) => {
+        errors.push(error)
+        replayBlocked.resolve({ error })
+      })
+      let started = false
+      try {
+        await bounded(pool.addTaskFunction('runtime', (data) => data))
+        pool.start()
+        started = true
+        const failure = await bounded(replayBlocked.promise)
+        if (failure != null) throw failure.error
+        await expect(
+          bounded(pool.removeTaskFunction('missing')),
+        ).rejects.toThrow(
+          'Cannot remove a task function not handled on the pool side',
+        )
+      } catch (error) {
+        if (!errors.includes(error)) errors.push(error)
+      }
+      try {
+        release(replayGate)
+        if (started) {
+          await bounded(pool.destroy())
+        } else {
+          // Termination is synchronous and removes nodes from the live array.
+          for (const node of [...pool.workerNodes]) {
+            try {
+              node.terminate()
+            } catch (error) {
+              errors.push(error)
+            }
+          }
+        }
+      } catch (error) {
+        errors.push(error)
+      }
+      if (errors.length === 1) throw errors[0]
+      if (errors.length > 1) {
+        throw new AggregateError(
+          errors,
+          'Replay removal test and cleanup errors',
+        )
+      }
+    })
+
     each(['remove', 'default'])(
       'waits for workers created while resuming a %s operation',
       async (operation) => {
