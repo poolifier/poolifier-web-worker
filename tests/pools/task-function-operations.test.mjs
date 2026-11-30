@@ -6,6 +6,7 @@ import {
   WorkerChoiceStrategies,
 } from '../../src/mod.ts'
 import { bounded, waitForMessage } from '../test-utils.mjs'
+import { waitFor } from '../contract-test-utils.mjs'
 
 const workerFile = new URL(
   '../worker-files/thread/taskLifecycleWorker.mjs',
@@ -19,16 +20,6 @@ const once = (target, event) =>
 
 const ready = async (pool) => {
   if (!pool.info.ready) await bounded(once(pool.eventTarget, 'ready'))
-}
-
-// Mirror of the mutation-queue bootstrap drain, kept in the test so the
-// barrier does not depend on a private pool method.
-const drainBootstraps = async (pool) => {
-  while (pool.workerTaskFunctionBootstraps.size > 0) {
-    for (const bootstrap of pool.workerTaskFunctionBootstraps.values()) {
-      if (bootstrap.promise != null) await bootstrap.promise
-    }
-  }
 }
 
 const configure = async (node) => {
@@ -410,8 +401,9 @@ describe({
         expect(settled).toBe(false)
         await release(shifted, operations[1])
         expect(await bounded(operation)).toBe(true)
-        await bounded(drainBootstraps(pool))
-        expect(replacement.info.ready).toBe(true)
+        await waitFor(() => {
+          expect(replacement.info.ready).toBe(true)
+        })
 
         const shiftedInvalidQueued = queued(shifted)
         const replacementInvalidAck = waitForMessage(
@@ -540,7 +532,9 @@ describe({
         expect(pool.workerNodes[1].info.ready).toBe(false)
         await release(shifted, operations[1])
         expect(await bounded(interrupted)).toBe(true)
-        await bounded(drainBootstraps(pool))
+        await waitFor(() => {
+          expect(pool.workerNodes[1].info.ready).toBe(true)
+        })
         const followingQueued = queued(shifted)
         const following = pool.addTaskFunction(
           'following',
@@ -594,13 +588,9 @@ describe({
           expect(replacement.info.ready).toBe(false)
           await release(shifted, operations[1])
           expect(await bounded(operation)).toBe(true)
-          await bounded(drainBootstraps(pool))
-          if (!replacement.info.ready) {
-            await bounded(
-              waitForMessage(replacement, (message) => message.ready === true),
-            )
-          }
-          expect(replacement.info.ready).toBe(true)
+          await waitFor(() => {
+            expect(replacement.info.ready).toBe(true)
+          })
           const outcomes = await bounded(Promise.all(
             [{ value: 'one' }, { value: 'two' }].map((data) =>
               pool.execute(data, 'runtime').catch((error) => error)
