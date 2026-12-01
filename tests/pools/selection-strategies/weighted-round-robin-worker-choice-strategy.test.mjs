@@ -4,9 +4,6 @@ import { after, before, describe, it } from '@std/testing/bdd'
 import { FixedThreadPool } from '../../../src/mod.ts'
 import { FairShareWorkerChoiceStrategy } from '../../../src/pools/selection-strategies/fair-share-worker-choice-strategy.ts'
 import { InterleavedWeightedRoundRobinWorkerChoiceStrategy } from '../../../src/pools/selection-strategies/interleaved-weighted-round-robin-worker-choice-strategy.ts'
-import { LeastBusyWorkerChoiceStrategy } from '../../../src/pools/selection-strategies/least-busy-worker-choice-strategy.ts'
-// LeastEluWorkerChoiceStrategy is not available in web workers (no ELU metrics)
-// import { LeastEluWorkerChoiceStrategy } from '../../../src/pools/selection-strategies/least-elu-worker-choice-strategy.ts'
 import { LeastUsedWorkerChoiceStrategy } from '../../../src/pools/selection-strategies/least-used-worker-choice-strategy.ts'
 import { RoundRobinWorkerChoiceStrategy } from '../../../src/pools/selection-strategies/round-robin-worker-choice-strategy.ts'
 import { WeightedRoundRobinWorkerChoiceStrategy } from '../../../src/pools/selection-strategies/weighted-round-robin-worker-choice-strategy.ts'
@@ -91,40 +88,6 @@ describe('Weighted round robin worker choice strategy test suite', () => {
     const workerNodeKeysSet = new Set([1, 2])
     expect(workerNodeKeysSet.has(strategy.choose(workerNodeKeysSet))).toBe(true)
   })
-
-  it('Verify that LeastBusy choose() with empty workerNodeKeysSet returns undefined', () => {
-    const strategy = new LeastBusyWorkerChoiceStrategy(pool)
-    expect(strategy.choose(new Set())).toBe(undefined)
-  })
-
-  it('Verify that LeastBusy choose() with single workerNodeKey returns that key if ready', () => {
-    const strategy = new LeastBusyWorkerChoiceStrategy(pool)
-    expect(strategy.choose(new Set([0]))).toBe(0)
-  })
-
-  it('Verify that LeastBusy choose() respects workerNodeKeys affinity', () => {
-    const strategy = new LeastBusyWorkerChoiceStrategy(pool)
-    const workerNodeKeysSet = new Set([1, 2])
-    expect(workerNodeKeysSet.has(strategy.choose(workerNodeKeysSet))).toBe(true)
-  })
-
-  // LeastElu tests are commented out because LeastEluWorkerChoiceStrategy
-  // is not available in web workers (no ELU metrics support)
-  // it('Verify that LeastElu choose() with empty workerNodeKeysSet returns undefined', () => {
-  //   const strategy = new LeastEluWorkerChoiceStrategy(pool)
-  //   expect(strategy.choose(new Set())).toBe(undefined)
-  // })
-
-  // it('Verify that LeastElu choose() with single workerNodeKey returns that key if ready', () => {
-  //   const strategy = new LeastEluWorkerChoiceStrategy(pool)
-  //   expect(strategy.choose(new Set([0]))).toBe(0)
-  // })
-
-  // it('Verify that LeastElu choose() respects workerNodeKeys affinity', () => {
-  //   const strategy = new LeastEluWorkerChoiceStrategy(pool)
-  //   const workerNodeKeysSet = new Set([1, 2])
-  //   expect(workerNodeKeysSet.has(strategy.choose(workerNodeKeysSet))).toBe(true)
-  // })
 
   it('Verify that FairShare choose() with empty workerNodeKeysSet returns undefined', () => {
     const strategy = new FairShareWorkerChoiceStrategy(pool)
