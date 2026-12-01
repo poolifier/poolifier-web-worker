@@ -181,6 +181,12 @@ The function definition and its options, including the affinity array, are
 captured when this method is called. Later changes to the supplied definition do
 not alter pending registrations or their replay on replacement workers.
 
+Pass only trusted functions to `addTaskFunction()`. The pool captures the return
+value of the function's `toString()` and evaluates it as JavaScript in the
+workers. Do not construct that source from untrusted input. To let untrusted
+input select a task, validate the selection against an allowlist of
+pre-registered task names and pass input as task data through `execute()`.
+
 Functions registered through this method are installed on newly created workers,
 including replacements for fixed and minimum workers.
 
