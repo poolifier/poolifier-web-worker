@@ -2074,10 +2074,7 @@ export abstract class AbstractPool<
           : errorEvent.message || 'Worker failed with a non-Error value'
         workerError = new Error(message, { cause: rawWorkerError })
       }
-      taskResponses = this.captureTaskResponses(
-        workerNode,
-        receiveMessageOnPort != null ? taskResponses ??= [] : taskResponses,
-      )
+      taskResponses = this.captureTaskResponses(workerNode, taskResponses)
       workerNode.info.ready = false
       try {
         this.eventTarget?.dispatchEvent(
@@ -2120,10 +2117,7 @@ export abstract class AbstractPool<
           }
           // Native Web exit dispatch is synchronous and closes the port afterwards.
           // Preserve dedicated cleanup ACKs even during intentional retirement.
-          taskResponses = this.captureTaskResponses(
-            workerNode,
-            receiveMessageOnPort != null ? taskResponses ??= [] : taskResponses,
-          )
+          taskResponses = this.captureTaskResponses(workerNode, taskResponses)
           const operationExitListeners = this
             .workerTaskFunctionOperationExitListeners.get(workerNode)
           if (operationExitListeners != null) {
