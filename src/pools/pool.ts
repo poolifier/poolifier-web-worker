@@ -34,6 +34,16 @@ export const PoolTypes: Readonly<{ fixed: 'fixed'; dynamic: 'dynamic' }> =
   )
 
 /**
+ * Tracks which dynamic capacity transitions have been handled.
+ *
+ * @internal
+ */
+export interface DynamicPoolState {
+  emptyEventEmitted: boolean
+  fullEventEmitted: boolean
+}
+
+/**
  * Pool type.
  */
 export type PoolType = keyof typeof PoolTypes

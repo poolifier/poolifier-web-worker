@@ -137,21 +137,6 @@ export class FixedThreadPool<
   }
 
   /** @inheritDoc */
-  protected shallCreateDynamicWorker(): boolean {
-    return false
-  }
-
-  /** @inheritDoc */
-  protected checkAndEmitDynamicWorkerCreationEvents(): void {
-    /* noop */
-  }
-
-  /** @inheritDoc */
-  protected checkAndEmitDynamicWorkerDestructionEvents(): void {
-    /* noop */
-  }
-
-  /** @inheritDoc */
   protected get type(): PoolType {
     return PoolTypes.fixed
   }
@@ -159,15 +144,5 @@ export class FixedThreadPool<
   /** @inheritDoc */
   protected get worker(): WorkerType {
     return WorkerTypes.web
-  }
-
-  /** @inheritDoc */
-  protected get backPressure(): boolean {
-    return this.internalBackPressure()
-  }
-
-  /** @inheritDoc */
-  protected get busy(): boolean {
-    return this.internalBusy()
   }
 }

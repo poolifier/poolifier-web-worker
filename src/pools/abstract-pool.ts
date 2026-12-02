@@ -28,6 +28,7 @@ import type {
 } from '../worker/task-functions.ts'
 import { KillBehaviors } from '../worker/worker-options.ts'
 import {
+  type DynamicPoolState,
   type IPool,
   PoolEvents,
   type PoolInfo,
@@ -51,9 +52,10 @@ import {
   checkValidTasksQueueOptions,
   checkValidWorkerChoiceStrategy,
   checkValidWorkerNodeKeys,
-  DYNAMIC_POOL_SIZE_CHECK,
   getDefaultTasksQueueOptions,
   getRedistributionTaskFunctionsProperties,
+  isDynamicPoolEmpty,
+  isDynamicPoolFull,
   normalizeMapExecuteAbortSignals,
   selectRedistributionDestinationWorkerNodeKey,
   selectStealSourceWorkerNode,
@@ -232,6 +234,13 @@ export abstract class AbstractPool<
     protected readonly opts: PoolOptions,
     protected readonly maximumNumberOfWorkers?: number,
   ) {
+    if (this.supportsDynamicWorkers) {
+      this.#dynamicPoolState = {
+        emptyEventEmitted: false,
+        fullEventEmitted: false,
+      }
+    }
+
     if (!this.isMain()) {
       throw new Error(
         'Cannot start a pool from a worker with the same type as the pool',
@@ -241,7 +250,7 @@ export abstract class AbstractPool<
     checkSpecifier(this.specifier)
     this.#checkMinimumNumberOfWorkers(this.minimumNumberOfWorkers)
     this.checkPoolOptions(this.opts)
-    if (DYNAMIC_POOL_SIZE_CHECK in this) {
+    if (this.#dynamicPoolState != null) {
       checkDynamicPoolSize(
         this.minimumNumberOfWorkers,
         this.maximumNumberOfWorkers,
@@ -568,6 +577,14 @@ export abstract class AbstractPool<
   }
 
   /**
+   * @returns Whether this pool can grow beyond its minimum size.
+   */
+  // An inherited getter is available before subclass fields are initialized.
+  protected get supportsDynamicWorkers(): boolean {
+    return false
+  }
+
+  /**
    * The pool type.
    *
    * If it is `'dynamic'`, it provides the `max` property.
@@ -578,6 +595,8 @@ export abstract class AbstractPool<
    * The worker type.
    */
   protected abstract get worker(): WorkerType
+
+  readonly #dynamicPoolState?: DynamicPoolState
 
   /**
    * Checks if the worker id sent in the received message from a worker is valid.
@@ -783,14 +802,34 @@ export abstract class AbstractPool<
    *
    * @returns The pool back pressure boolean status.
    */
-  protected abstract get backPressure(): boolean
+  protected get backPressure(): boolean {
+    return (
+      (this.maximumNumberOfWorkers == null ||
+        this.#dynamicPoolState == null ||
+        isDynamicPoolFull(
+          this.workerNodes.length,
+          this.maximumNumberOfWorkers,
+        )) &&
+      this.internalBackPressure()
+    )
+  }
 
   /**
    * Whether the pool is busy or not.
    *
    * @returns The pool busyness boolean status.
    */
-  protected abstract get busy(): boolean
+  protected get busy(): boolean {
+    return (
+      (this.maximumNumberOfWorkers == null ||
+        this.#dynamicPoolState == null ||
+        isDynamicPoolFull(
+          this.workerNodes.length,
+          this.maximumNumberOfWorkers,
+        )) &&
+      this.internalBusy()
+    )
+  }
 
   /**
    * Whether worker nodes are executing concurrently their tasks quota or not.
@@ -1943,7 +1982,23 @@ export abstract class AbstractPool<
    *
    * @returns Whether to create a dynamic worker or not.
    */
-  protected abstract shallCreateDynamicWorker(): boolean
+  protected shallCreateDynamicWorker(): boolean {
+    return (
+      this.maximumNumberOfWorkers != null &&
+      this.#dynamicPoolState != null &&
+      this.started &&
+      !this.destroying &&
+      ((!isDynamicPoolFull(
+        this.workerNodes.length,
+        this.maximumNumberOfWorkers,
+      ) &&
+        this.internalBusy()) ||
+        isDynamicPoolEmpty(
+          this.workerNodes.length,
+          this.minimumNumberOfWorkers,
+        ))
+    )
+  }
 
   /**
    * Sends a message to worker given its worker node key.
@@ -2914,12 +2969,53 @@ export abstract class AbstractPool<
   /**
    * Emits dynamic worker creation events.
    */
-  protected abstract checkAndEmitDynamicWorkerCreationEvents(): void
+  protected checkAndEmitDynamicWorkerCreationEvents(): void {
+    if (this.eventTarget == null || this.maximumNumberOfWorkers == null) return
+    const state = this.#dynamicPoolState
+    if (state == null) return
+    if (
+      !state.fullEventEmitted &&
+      isDynamicPoolFull(this.workerNodes.length, this.maximumNumberOfWorkers)
+    ) {
+      this.eventTarget.dispatchEvent(
+        new CustomEvent<PoolInfo>(PoolEvents.full, { detail: this.info }),
+      )
+      state.fullEventEmitted = true
+    }
+    if (
+      state.emptyEventEmitted &&
+      !isDynamicPoolEmpty(this.workerNodes.length, this.minimumNumberOfWorkers)
+    ) {
+      state.emptyEventEmitted = false
+    }
+  }
 
   /**
    * Emits dynamic worker destruction events.
    */
-  protected abstract checkAndEmitDynamicWorkerDestructionEvents(): void
+  protected checkAndEmitDynamicWorkerDestructionEvents(): void {
+    if (this.eventTarget == null || this.maximumNumberOfWorkers == null) return
+    const state = this.#dynamicPoolState
+    if (state == null) return
+    if (
+      state.fullEventEmitted &&
+      !isDynamicPoolFull(this.workerNodes.length, this.maximumNumberOfWorkers)
+    ) {
+      this.eventTarget.dispatchEvent(
+        new CustomEvent<PoolInfo>(PoolEvents.fullEnd, { detail: this.info }),
+      )
+      state.fullEventEmitted = false
+    }
+    if (
+      !state.emptyEventEmitted &&
+      isDynamicPoolEmpty(this.workerNodes.length, this.minimumNumberOfWorkers)
+    ) {
+      this.eventTarget.dispatchEvent(
+        new CustomEvent<PoolInfo>(PoolEvents.empty, { detail: this.info }),
+      )
+      state.emptyEventEmitted = true
+    }
+  }
 
   /**
    * Gets the worker information given its worker node key.

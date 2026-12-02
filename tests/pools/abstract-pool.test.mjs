@@ -1,5 +1,6 @@
 import { expect } from '@std/expect'
 import { describe, it } from '@std/testing/bdd'
+import { each } from '../contract-test-utils.mjs'
 import { CircularBuffer } from '../../src/circular-buffer.ts'
 import {
   DynamicThreadPool,
@@ -1482,6 +1483,163 @@ describe({
       expect(poolBusyEndInfo.busyWorkerNodes).toBeLessThan(numberOfWorkers)
       await pool.destroy()
     })
+
+    each([
+      ['thread', DynamicThreadPool, FixedThreadPool],
+    ])(
+      'emits %s fullEnd before empty without a full listener across restarts',
+      async (_, Pool, FixedPool) => {
+        const pool = new Pool(
+          0,
+          1,
+          new URL('./../worker-files/thread/testWorker.mjs', import.meta.url),
+          { startWorkers: false },
+        )
+        const events = []
+        try {
+          expect(pool).toBeInstanceOf(FixedPool)
+          for (const event of [PoolEvents.fullEnd, PoolEvents.empty]) {
+            pool.eventTarget.addEventListener(
+              event,
+              (event) => events.push([event.type, event.detail.workerNodes]),
+            )
+          }
+
+          expect(pool.info.ready).toBe(false)
+          pool.start()
+          expect(pool.info.ready).toBe(true)
+          expect(events).toStrictEqual([])
+          await pool.execute()
+          await pool.destroy()
+          expect(events).toStrictEqual([
+            [PoolEvents.fullEnd, 0],
+            [PoolEvents.empty, 0],
+          ])
+          pool.eventTarget.addEventListener(
+            PoolEvents.full,
+            (event) => events.push([event.type, event.detail.workerNodes]),
+          )
+          pool.start()
+          await pool.execute()
+          await pool.destroy()
+          expect(events.slice(2)).toStrictEqual([
+            [PoolEvents.full, 1],
+            [PoolEvents.fullEnd, 0],
+            [PoolEvents.empty, 0],
+          ])
+        } finally {
+          if (pool.info.started) {
+            await pool.destroy()
+          }
+        }
+      },
+    )
+
+    each([
+      ['thread', DynamicThreadPool],
+    ])(
+      'short-circuits %s capacity checks during construction below maximum',
+      async (_, Pool) => {
+        class CustomPool extends Pool {
+          // Mirrors the upstream TypeScript field lowering: unset before initialization.
+          initialized = false
+
+          internalBackPressure() {
+            return this.initialized && super.internalBackPressure()
+          }
+
+          internalBusy() {
+            return this.initialized && super.internalBusy()
+          }
+        }
+        let isMain = false
+        class StubPoolWithIsMain extends CustomPool {
+          isMain() {
+            if (!isMain) {
+              isMain = true
+              expect(this.backPressure).toBe(false)
+              expect(this.busy).toBe(false)
+            }
+            return super.isMain()
+          }
+        }
+        const pool = new StubPoolWithIsMain(
+          0,
+          1,
+          new URL('./../worker-files/thread/testWorker.mjs', import.meta.url),
+          { startWorkers: false },
+        )
+        expect(pool.info.maxSize).toBe(1)
+        expect(pool.info.started).toBe(false)
+        if (pool.info.started) {
+          await pool.destroy()
+        }
+      },
+    )
+
+    each([
+      ['dynamic thread', PoolTypes.dynamic, DynamicThreadPool],
+      ['fixed thread', PoolTypes.fixed, FixedThreadPool],
+    ])(
+      'preserves %s back pressure and growth semantics below maximum',
+      async (_, mode, Pool) => {
+        class CustomPool extends Pool {
+          get schedulingState() {
+            return {
+              busy: this.busy,
+              canGrow: this.shallCreateDynamicWorker(),
+            }
+          }
+
+          get type() {
+            return PoolTypes.dynamic
+          }
+        }
+        const opts = { enableTasksQueue: true, tasksQueueOptions: { size: 1 } }
+        const pool = mode === PoolTypes.dynamic
+          ? new CustomPool(
+            1,
+            2,
+            new URL(
+              './../worker-files/thread/testMultipleTaskFunctionsWorker.mjs',
+              import.meta.url,
+            ),
+            opts,
+          )
+          : new CustomPool(
+            1,
+            new URL(
+              './../worker-files/thread/testMultipleTaskFunctionsWorker.mjs',
+              import.meta.url,
+            ),
+            opts,
+            2,
+          )
+        try {
+          await waitPoolEvents(pool, PoolEvents.ready, 1)
+          const tasks = Promise.all([
+            pool.execute({ n: 3 }, 'factorial'),
+            pool.execute({ n: 4 }, 'factorial'),
+          ])
+          const saturatedWorkerInfo = pool.info
+          const schedulingState = pool.schedulingState
+          await expect(tasks).resolves.toStrictEqual([6n, 24n])
+          expect(schedulingState).toStrictEqual({
+            busy: mode === PoolTypes.fixed,
+            canGrow: mode === PoolTypes.dynamic,
+          })
+          expect(saturatedWorkerInfo).toMatchObject({
+            backPressure: mode === PoolTypes.fixed,
+            backPressureWorkerNodes: 1,
+            queuedTasks: 1,
+            workerNodes: 1,
+          })
+        } finally {
+          await pool.destroy()
+        }
+        expect(pool.info).toMatchObject({ backPressure: false, workerNodes: 0 })
+      },
+    )
 
     it("Verify that pool event target 'full' and 'fullEnd' events can register a callback", async () => {
       const pool = new DynamicThreadPool(
