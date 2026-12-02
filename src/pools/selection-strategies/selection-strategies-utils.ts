@@ -75,7 +75,7 @@ const getComputedDefaultWorkerWeight = (): number => {
     } else {
       const estCpuSpeed = estimatedCpuSpeed()
       computedDefaultWorkerWeight = cpusCycleTimeWeight(
-        Array(availableParallelism()).fill({
+        new Array(availableParallelism()).fill({
           speed: estCpuSpeed,
         }),
       )
