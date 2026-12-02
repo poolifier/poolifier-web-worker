@@ -1040,17 +1040,15 @@ export const createWorker = <Worker extends IWorker>(
   specifier: URL | string,
   opts: { workerOptions?: WorkerOptions },
 ): Worker => {
-  switch (type) {
-    case WorkerTypes.web:
-      return new Worker(
-        specifier,
-        buildWebWorkerOptions(
-          Object.hasOwn(opts, 'workerOptions') ? opts.workerOptions : undefined,
-        ),
-      ) as Worker
-    default:
-      throw new Error(`Unknown worker type '${type}'`)
+  if (type === WorkerTypes.web) {
+    return new Worker(
+      specifier,
+      buildWebWorkerOptions(
+        Object.hasOwn(opts, 'workerOptions') ? opts.workerOptions : undefined,
+      ),
+    ) as Worker
   }
+  throw new Error(`Unknown worker type '${type}'`)
 }
 
 /**
