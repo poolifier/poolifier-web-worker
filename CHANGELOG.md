@@ -6,6 +6,118 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.4](https://github.com/poolifier/poolifier-web-worker/compare/v0.7.3...v0.7.4) (2026-12-03)
+
+### 🐞 Bug Fixes
+
+- **deps:** update all non-major dependencies
+  ([#232](https://github.com/poolifier/poolifier-web-worker/issues/232))
+  ([ca9854b](https://github.com/poolifier/poolifier-web-worker/commit/ca9854b37c0728b25bee5edbe53af7ce68e45c5b))
+- **pools:** preserve cancellation during worker replay
+  ([#257](https://github.com/poolifier/poolifier-web-worker/issues/257))
+  ([0f0dc74](https://github.com/poolifier/poolifier-web-worker/commit/0f0dc741411b2b401886922a8aceaaaab1c3f000))
+- **pools:** restore green CI after bootstrap ports
+  ([#261](https://github.com/poolifier/poolifier-web-worker/issues/261))
+  ([afbca5c](https://github.com/poolifier/poolifier-web-worker/commit/afbca5c73c5717d63e473f302e22935999994871))
+- **pools:** use TypeError for invalid task properties
+  ([#250](https://github.com/poolifier/poolifier-web-worker/issues/250))
+  ([01eb60b](https://github.com/poolifier/poolifier-web-worker/commit/01eb60bf233dfc95fbb81ca2e4460ab5dea7d2fc))
+- **utils:** use standard numeric extrema semantics
+  ([#252](https://github.com/poolifier/poolifier-web-worker/issues/252))
+  ([a0f61a2](https://github.com/poolifier/poolifier-web-worker/commit/a0f61a26fdffcf8117d7baa7769cdb8849017ced))
+
+### ✨ Polish
+
+- **pools:** address Sonar maintainability findings
+  ([#235](https://github.com/poolifier/poolifier-web-worker/issues/235))
+  ([bc0d3f1](https://github.com/poolifier/poolifier-web-worker/commit/bc0d3f15968550fe42d8bfe505c590147fce278d))
+- **pools:** centralize bootstrap waits before mutations
+  ([#254](https://github.com/poolifier/poolifier-web-worker/issues/254))
+  ([4d7a2cc](https://github.com/poolifier/poolifier-web-worker/commit/4d7a2cca90c18b3c1e376a091cecbec786547ed0))
+- **pools:** drain worker bootstraps in mutation queue
+  ([#256](https://github.com/poolifier/poolifier-web-worker/issues/256))
+  ([82cb51e](https://github.com/poolifier/poolifier-web-worker/commit/82cb51e724e55e8a721b9e290480ecd1c995c295))
+- **pools:** isolate batch abort signal validation
+  ([#243](https://github.com/poolifier/poolifier-web-worker/issues/243))
+  ([d7aca9e](https://github.com/poolifier/poolifier-web-worker/commit/d7aca9e89e7a64d5202d0582aab6e9a00cc3cc5b))
+- **pools:** isolate first bootstrap race
+  ([#249](https://github.com/poolifier/poolifier-web-worker/issues/249))
+  ([aa4450f](https://github.com/poolifier/poolifier-web-worker/commit/aa4450f99b564f6c4e8316409577b64fdf21a85f))
+- **pools:** isolate pending task capture on exit
+  ([#248](https://github.com/poolifier/poolifier-web-worker/issues/248))
+  ([fec5d20](https://github.com/poolifier/poolifier-web-worker/commit/fec5d2027f49c90a9fc9aef54dcfc6b2b61cc7b8))
+- **pools:** isolate redistribution target selection
+  ([8808451](https://github.com/poolifier/poolifier-web-worker/commit/8808451d3a11d22bed4103fe6ec0699df92b07b3))
+- **pools:** isolate unsent target retirement
+  ([#247](https://github.com/poolifier/poolifier-web-worker/issues/247))
+  ([0433caa](https://github.com/poolifier/poolifier-web-worker/commit/0433caad8fb97e19ffabed76c0d9fa9e5478af29))
+- **pools:** isolate worker bootstrap completion
+  ([#246](https://github.com/poolifier/poolifier-web-worker/issues/246))
+  ([66f28dd](https://github.com/poolifier/poolifier-web-worker/commit/66f28dd7650502633811e05148b2a6df30d0d020))
+- **pools:** isolate worker exit settlement
+  ([#273](https://github.com/poolifier/poolifier-web-worker/issues/273))
+  ([444052a](https://github.com/poolifier/poolifier-web-worker/commit/444052a1bda09b1183be98bc1be8d0ca6bf652bb))
+- **pools:** separate bootstrap wait paths
+  ([#251](https://github.com/poolifier/poolifier-web-worker/issues/251))
+  ([f739bd5](https://github.com/poolifier/poolifier-web-worker/commit/f739bd54322802c994b528218dd2d3092143f869))
+- **pools:** share dynamic pool lifecycle
+  ([#268](https://github.com/poolifier/poolifier-web-worker/issues/268))
+  ([3bd8b17](https://github.com/poolifier/poolifier-web-worker/commit/3bd8b176f6c640b919625ac88874847b3be9c3d6))
+- **pools:** simplify option validation
+  ([#236](https://github.com/poolifier/poolifier-web-worker/issues/236))
+  ([06cc1a6](https://github.com/poolifier/poolifier-web-worker/commit/06cc1a69e3f9570f940e2cf57d57452d19ce0e90))
+- **pools:** simplify task completion handling
+  ([#240](https://github.com/poolifier/poolifier-web-worker/issues/240))
+  ([9926768](https://github.com/poolifier/poolifier-web-worker/commit/99267681c6fc2c71c8fef30b0050ca2770571b6f))
+- **pools:** simplify task completion handling
+  ([#272](https://github.com/poolifier/poolifier-web-worker/issues/272))
+  ([2cef679](https://github.com/poolifier/poolifier-web-worker/commit/2cef67928ec2aab94df8aea0957186b0fc48109f))
+- **pools:** simplify worker readiness selection
+  ([#241](https://github.com/poolifier/poolifier-web-worker/issues/241))
+  ([c9e3190](https://github.com/poolifier/poolifier-web-worker/commit/c9e3190a968462659f00b2ffc02e027fe55c06b8))
+- **pools:** use for...of in task function affinity lookup
+  ([#269](https://github.com/poolifier/poolifier-web-worker/issues/269))
+  ([1bc2ee3](https://github.com/poolifier/poolifier-web-worker/commit/1bc2ee37d64546803bef0642cf371c2c4265cbdd))
+- **pools:** use if statements in worker creation
+  ([#271](https://github.com/poolifier/poolifier-web-worker/issues/271))
+  ([c3278f8](https://github.com/poolifier/poolifier-web-worker/commit/c3278f889e5495215bfe09cbe48e1d178a56e693))
+- **selection-strategies:** share least-score worker selection
+  ([#267](https://github.com/poolifier/poolifier-web-worker/issues/267))
+  ([e7a248b](https://github.com/poolifier/poolifier-web-worker/commit/e7a248b6aa1bab2ead67dcea84fb4225b0b15501))
+- **selection-strategies:** use array constructor explicitly
+  ([#270](https://github.com/poolifier/poolifier-web-worker/issues/270))
+  ([bc770f6](https://github.com/poolifier/poolifier-web-worker/commit/bc770f66dccc6af7a445b78447cde7c6ec1dcad3))
+- **worker:** simplify task function validation
+  ([#237](https://github.com/poolifier/poolifier-web-worker/issues/237))
+  ([8fd8a91](https://github.com/poolifier/poolifier-web-worker/commit/8fd8a9140f8438693353dc96e962ec8076820628))
+
+### 🧪 Tests
+
+- enlarge pool events waiting timeout
+  ([#263](https://github.com/poolifier/poolifier-web-worker/issues/263))
+  ([a98d81e](https://github.com/poolifier/poolifier-web-worker/commit/a98d81ebd90d894ca6c5fabfbc8d4beaa5b3025b))
+- **pools:** await replacement readiness through public state
+  ([#262](https://github.com/poolifier/poolifier-web-worker/issues/262))
+  ([700ff06](https://github.com/poolifier/poolifier-web-worker/commit/700ff062af8e74b6b848c0a65c04c6c17e44eef9))
+- **pools:** cover reentrant replay barrier publication
+  ([#255](https://github.com/poolifier/poolifier-web-worker/issues/255))
+  ([cc40d09](https://github.com/poolifier/poolifier-web-worker/commit/cc40d097746f341cdda9af97b84dda4f510cb626))
+- **selection-strategies:** parameterize fixed and dynamic pool cases
+  ([#258](https://github.com/poolifier/poolifier-web-worker/issues/258))
+  ([6b3ea41](https://github.com/poolifier/poolifier-web-worker/commit/6b3ea418e435dd5afef369b8142ecb005600323e))
+- **worker:** guard native thenable assimilation
+  ([#253](https://github.com/poolifier/poolifier-web-worker/issues/253))
+  ([8c585ca](https://github.com/poolifier/poolifier-web-worker/commit/8c585ca4d59b70bc590d12bea0e472d20f295186))
+
+### 📚 Documentation
+
+- **pool:** document trusted task function sources
+  ([#266](https://github.com/poolifier/poolifier-web-worker/issues/266))
+  ([8aeb1ae](https://github.com/poolifier/poolifier-web-worker/commit/8aeb1ae97dd8df7c0ef9070f676e7dd94548e1fc))
+- **worker:** explain native thenable assimilation
+  ([#264](https://github.com/poolifier/poolifier-web-worker/issues/264))
+  ([8827844](https://github.com/poolifier/poolifier-web-worker/commit/88278440c5bce5a0cc2291f16eecd1298906549e))
+
 ## [0.7.3](https://github.com/poolifier/poolifier-web-worker/compare/v0.7.2...v0.7.3) (2026-11-20)
 
 ### 🐞 Bug Fixes
