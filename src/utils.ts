@@ -132,8 +132,7 @@ export const round = (num: number, scale = 2): number => {
  */
 export const isPlainObject = (value: unknown): value is object =>
   typeof value === 'object' &&
-  value !== null &&
-  value.constructor === Object &&
+  value?.constructor === Object &&
   Object.prototype.toString.call(value) === '[object Object]'
 
 /**
