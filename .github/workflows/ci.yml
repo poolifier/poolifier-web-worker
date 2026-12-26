@@ -35,7 +35,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0 # Shallow clones should be disabled for a better relevancy of analysis. This is needed for better sonar
+          fetch-depth: 0 # Shallow clones should be disabled for a better relevancy of analysis. This is needed for SonarQube Cloud analysis
 
       - name: Setup Deno
         uses: denoland/setup-deno@v2
@@ -54,7 +54,7 @@ jobs:
       - name: Coverage Report
         run: deno task coverage:report
 
-      - name: Check for SonarCloud Token Availability
+      - name: Check for SonarQube Cloud Token Availability
         id: sonar-token
         shell: bash
         run: |
@@ -64,7 +64,7 @@ jobs:
             echo "available=false" >> $GITHUB_OUTPUT;
           fi
 
-      - name: SonarCloud Code Analysis
+      - name: SonarQube Cloud Code Analysis
         if: ${{ steps.sonar-token.outputs.available == 'true' && github.repository == 'poolifier/poolifier-web-worker' }}
         uses: sonarsource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0
         with:
