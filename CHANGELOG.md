@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.5](https://github.com/poolifier/poolifier-web-worker/compare/v0.7.4...v0.7.5) (2026-12-26)
+
+
+### 🐞 Bug Fixes
+
+* **deps:** update dependency poolifier-web-worker to ^0.7.4 ([#276](https://github.com/poolifier/poolifier-web-worker/issues/276)) ([107d768](https://github.com/poolifier/poolifier-web-worker/commit/107d7685c78bacfc3c177dbd356e6e4969058f7f))
+
+
+### ✨ Polish
+
+* **utils:** use optional chain in isPlainObject ([#288](https://github.com/poolifier/poolifier-web-worker/issues/288)) ([c1b4e85](https://github.com/poolifier/poolifier-web-worker/commit/c1b4e85caf1da51fa1a917d83edc2a7b016ad6a8))
+
 ## [0.7.4](https://github.com/poolifier/poolifier-web-worker/compare/v0.7.3...v0.7.4) (2026-12-03)
 
 ### 🐞 Bug Fixes
