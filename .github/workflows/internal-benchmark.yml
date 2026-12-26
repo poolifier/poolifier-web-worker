@@ -24,7 +24,7 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: latest
-      - uses: bencherdev/bencher@9e2d4c4a031a0d9ab5d797b8b18104e178e541b3 # main
+      - uses: bencherdev/bencher@49b40af1b379656c9cf7e6f37be8df27c2b7e18e # main
       - name: Run benchmark
         run: deno task benchmark:tinybench
       - name: Publish benchmark
